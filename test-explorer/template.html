@@ -1,0 +1,489 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test Explorer</title>
+<link rel="icon" href="data:,">
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f6f4; --surface: #ffffff; --surface-2: #f0f0ed; --border: #dcdcd6;
+  --text: #191919; --muted: #62625e; --accent: #1f62b5; --mark: #ffe37a; --mark-text: #191919;
+  --pos: #2a78d6; --neg: #eb6834; --perm: #4a3aa7;
+  --given: #5b5bd6; --when: #9a5b00; --then: #0f7a43;
+  --value: #8a2d6b; --placeholder: #0b6e80;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #121212; --surface: #191919; --surface-2: #222221; --border: #353533;
+    --text: #efefef; --muted: #a3a39d; --accent: #75aef2; --mark: #6b5600; --mark-text: #ffffff;
+    --pos: #3987e5; --neg: #d95926; --perm: #9085e9;
+    --given: #a3a3ff; --when: #e5a84b; --then: #5ccf93;
+    --value: #f09ad0; --placeholder: #5fd0e3;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #121212; --surface: #191919; --surface-2: #222221; --border: #353533;
+  --text: #efefef; --muted: #a3a39d; --accent: #75aef2; --mark: #6b5600; --mark-text: #ffffff;
+  --pos: #3987e5; --neg: #d95926; --perm: #9085e9;
+  --given: #a3a3ff; --when: #e5a84b; --then: #5ccf93;
+  --value: #f09ad0; --placeholder: #5fd0e3;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; overflow-wrap: anywhere; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+button, input { font: inherit; color: inherit; }
+button { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+button:hover { border-color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+header { position: sticky; top: 0; z-index: 3; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 10px 16px; background: var(--surface); border-bottom: 1px solid var(--border); }
+header h1 { font-size: 16px; margin: 0; white-space: nowrap; }
+header h1 a { color: inherit; }
+#search { flex: 1 1 220px; min-width: 0; padding: 5px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); }
+.filters { display: flex; flex-wrap: wrap; gap: 4px; }
+.filters button[aria-pressed="true"] { background: var(--text); border-color: var(--text); color: var(--surface); }
+#menu { display: none; }
+.layout { display: grid; grid-template-columns: 290px minmax(0, 1fr); align-items: start; }
+nav { position: sticky; top: var(--header, 55px); max-height: calc(100vh - var(--header, 55px)); overflow: auto; padding: 12px 10px 30px; border-right: 1px solid var(--border); }
+nav a { display: flex; gap: 8px; justify-content: space-between; align-items: baseline; padding: 3px 8px; border-radius: 5px; color: var(--text); }
+nav a:hover { background: var(--surface-2); text-decoration: none; }
+nav a[aria-current="page"] { background: var(--surface-2); box-shadow: inset 3px 0 var(--accent); }
+nav .area { font-weight: 600; margin-top: 10px; }
+nav .suite { padding-left: 20px; }
+nav small { display: block; color: var(--muted); font-size: 11px; }
+.count { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 12px; white-space: nowrap; }
+main { padding: 16px; max-width: 1060px; width: 100%; min-width: 0; }
+h2 { font-size: 20px; margin: 0 0 4px; }
+h3 { font-size: 15px; margin: 24px 0 8px; }
+.muted { color: var(--muted); }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin-top: 12px; }
+.card { display: block; text-align: left; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; color: var(--text); }
+button.card { cursor: pointer; }
+.card b { display: block; font-size: 26px; font-weight: 600; line-height: 1.2; }
+.card span { color: var(--muted); font-size: 12px; }
+.panel { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; }
+.dot.pos, .seg.pos { background: var(--pos); }
+.dot.neg, .seg.neg { background: var(--neg); }
+.dot.perm, .seg.perm { background: var(--perm); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; margin-bottom: 8px; }
+.bar-row { padding: 8px 0; border-top: 1px solid var(--border); }
+.bar-head { display: flex; justify-content: space-between; gap: 8px; font-weight: 600; }
+.track { display: flex; gap: 2px; height: 14px; margin: 5px 0 3px; }
+.seg { height: 100%; min-width: 3px; }
+.seg:last-child { border-radius: 0 4px 4px 0; }
+.bar-values { font-size: 12px; display: flex; flex-wrap: wrap; gap: 2px 14px; }
+.table-wrap { overflow-x: auto; max-width: 100%; }
+table { border-collapse: collapse; font-size: 13px; width: 100%; }
+th, td { border: 1px solid var(--border); padding: 4px 8px; text-align: left; vertical-align: top; }
+th { background: var(--surface-2); font-weight: 600; }
+td { min-width: 90px; }
+.badge { display: inline-block; font-size: 11px; line-height: 1.6; padding: 0 7px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); white-space: nowrap; }
+.badge.pos { border-color: var(--pos); }
+.badge.neg { border-color: var(--neg); }
+.badge.perm { border-color: var(--perm); }
+.badge.flag { border-color: var(--neg); font-weight: 600; }
+.badges { display: inline-flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.suite-card { margin: 0 0 22px; }
+.suite-card > .panel { margin-bottom: 8px; }
+details.scenario { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; margin-bottom: 6px; }
+details.scenario > summary { cursor: pointer; padding: 8px 12px; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; list-style: none; }
+details.scenario > summary::-webkit-details-marker { display: none; }
+details.scenario > summary::before { content: "▸"; color: var(--muted); }
+details.scenario[open] > summary::before { content: "▾"; }
+.name { font-weight: 600; flex: 1 1 240px; min-width: 0; }
+.body { padding: 4px 12px 12px; border-top: 1px solid var(--border); }
+.tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin: 6px 0; }
+ul.steps { list-style: none; margin: 4px 0; padding: 0; }
+ul.steps ul.steps { margin-left: 8px; padding-left: 10px; border-left: 2px solid var(--border); }
+.step { padding: 2px 0; }
+.line { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 6px; }
+.kw { font-weight: 700; font-size: 12px; text-align: right; padding-top: 1px; }
+.given .kw { color: var(--given); }
+.when .kw { color: var(--when); }
+.then .kw { color: var(--then); }
+.sub .kw { color: var(--muted); }
+.extra { margin-left: 54px; }
+.v { color: var(--value); }
+.p { color: var(--placeholder); font-style: italic; }
+pre { background: var(--surface-2); border-radius: 6px; padding: 8px 10px; margin: 4px 0 6px; white-space: pre-wrap; }
+.code { display: none; }
+.show-code .code { display: block; }
+details.helper { font-size: 13px; }
+details.helper > summary { cursor: pointer; color: var(--muted); }
+mark { background: var(--mark); color: var(--mark-text); border-radius: 2px; }
+.empty { padding: 30px; text-align: center; color: var(--muted); }
+.how li { margin-bottom: 4px; }
+@media (max-width: 760px) {
+  #menu { display: inline-block; }
+  header { position: static; }
+  .layout { display: block; }
+  nav { display: none; position: static; max-height: none; border-right: 0; border-bottom: 1px solid var(--border); }
+  nav.open { display: block; }
+  main { padding: 12px; }
+  .line { grid-template-columns: 42px minmax(0, 1fr); }
+  .extra { margin-left: 48px; }
+  ul.steps ul.steps { margin-left: 0; padding-left: 6px; }
+}
+</style>
+</head>
+<body>
+<header>
+  <button id="menu" type="button" aria-expanded="false">☰ Areas</button>
+  <h1><a href="#overview">Test Explorer</a></h1>
+  <input id="search" type="search" placeholder="Search names, steps, tags and example values" aria-label="Search tests">
+  <div class="filters" role="group" aria-label="Filter by kind" id="filters"></div>
+  <button id="theme" type="button"></button>
+</header>
+<div class="layout">
+  <nav id="tree" aria-label="Test areas"></nav>
+  <main id="main"></main>
+</div>
+<script>
+const DATA = /*__DATA__*/null;
+
+const KINDS = { pos: 'Positive', neg: 'Negative', perm: 'Permission' };
+const FLAGS = { skip: 'Skipped', todo: 'To do', fixme: 'Needs fixing', fail: 'Expected to fail', slow: 'Slow', only: 'Only' };
+const state = { query: '', kind: 'all', code: false };
+const $ = (id) => document.getElementById(id);
+
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+// highlights "quoted values" and <placeholders> in a sentence
+const rich = (s) =>
+  String(s)
+    .split(/("(?:\\.|[^"\\])*"|<[A-Za-z_$][^<>"=]*>)/)
+    .map((part, i) => (i % 2 ? `<span class="${part[0] === '"' ? 'v' : 'p'}">${esc(part)}</span>` : esc(part)))
+    .join('');
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+const sum = (list, f) => list.reduce((n, item) => n + f(item), 0);
+
+DATA.suites.forEach((suite, i) => {
+  suite.id = String(i);
+  suite.areaIndex = DATA.areas.findIndex((a) => a.dir === suite.dir);
+});
+const scenarios = DATA.suites.flatMap((suite) => suite.scenarios.map((s) => Object.assign(s, { suite })));
+const checks = (list) => sum(list, (s) => s.cases);
+const fileName = (path) => path.split('/').pop();
+
+const stepText = (steps = []) =>
+  steps
+    .map((s) => [s.text, s.note, s.code, stepText(s.children), (s.helpers || []).map((h) => h.name + ' ' + stepText(h.steps)).join(' ')].join(' '))
+    .join(' ');
+for (const s of scenarios) {
+  s.haystack = [
+    s.name, s.suite.title, s.suite.file, s.tags.join(' '), s.runs.join(' '),
+    stepText(s.suite.background), stepText(s.suite.after), stepText(s.steps),
+    ...s.examples.flatMap((e) => [e.header.join(' '), ...e.rows.map((r) => r.map((c) => c.v + ' ' + c.code).join(' '))]),
+  ].join(' ').toLowerCase();
+}
+
+const matches = (s) => (state.kind === 'all' || s.kind === state.kind) && (!state.query || s.haystack.includes(state.query.toLowerCase()));
+
+// ---------- pieces ----------
+
+const codeBlock = (code) => `<pre class="code">${esc(code)}</pre>`;
+
+const noteHtml = (note) => (note ? `<div class="extra muted note">Comment in the code: ${esc(note)}</div>` : '');
+
+const dataHtml = (defs, where) =>
+  defs.length ? `<details class="helper"><summary>Data used ${where}, as defined in the test file</summary><pre>${esc(defs.join('\n'))}</pre></details>` : '';
+
+function helperHtml(h) {
+  return `<details class="helper"><summary>What helper “${esc(h.name)}” does <span class="muted">(${esc(h.file)})</span></summary>${noteHtml(h.note)}${stepsHtml(h.steps)}${codeBlock(h.code)}</details>`;
+}
+
+function stepsHtml(steps) {
+  return `<ul class="steps">${steps
+    .map((s) => {
+      const extra = [
+        s.code ? codeBlock([...(s.defs || []), s.code].join('\n')) : '',
+        dataHtml((s.defs || []).filter((d) => !/getBy|locator\(/.test(d)), 'here'),
+        (s.helpers || []).map(helperHtml).join(''),
+        s.children ? stepsHtml(s.children) : '',
+      ].join('');
+      return `<li class="step ${s.role}"><div class="line" title="${esc(s.code || '')}"><span class="kw">${s.kw}</span><span>${rich(s.text)}</span></div>${noteHtml(s.note)}${extra ? `<div class="extra">${extra}</div>` : ''}</li>`;
+    })
+    .join('')}</ul>`;
+}
+
+function examplesHtml(scenario) {
+  return scenario.examples
+    .map((e) => {
+      const head = ['#', ...e.header.map((h) => `<${h}>`), 'Name shown by the test runner'];
+      const rows = e.rows
+        .map((row, i) => {
+          const cells = e.header.map((_, c) => (row[c] ? `<td title="${esc(row[c].code)}">${rich(row[c].v)}<pre class="code">${esc(row[c].code)}</pre></td>` : '<td></td>'));
+          return `<tr><td style="min-width:0">${i + 1}</td>${cells.join('')}<td>${esc(scenario.runs[i] || '')}</td></tr>`;
+        })
+        .join('');
+      const extra = [
+        dataHtml(e.defs, 'in this table'),
+        e.helpers.map(helperHtml).join(''),
+      ].join('');
+      return `<h3>Examples (${plural(e.rows.length, 'variant')})</h3><div class="table-wrap"><table><thead><tr>${head.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>${extra}`;
+    })
+    .join('');
+}
+
+const flagBadges = (flags) => flags.map((f) => `<span class="badge flag">${FLAGS[f] || esc(f)}</span>`).join('');
+const methodBadges = (methods) => methods.map((m) => `<span class="badge">${m}</span>`).join('');
+
+function scenarioHtml(s, open) {
+  const runsAs = !s.outline && s.runs[0] && s.runs[0] !== s.name ? `<p class="muted">The test runner shows this test as: ${esc(s.runs[0])}</p>` : '';
+  const after = s.suite.after.length ? `<h3>After every test</h3>${stepsHtml(s.suite.after)}` : '';
+  const before = s.suite.background.length ? '<p class="muted">The “Before every test” steps of this suite run first.</p>' : '';
+  return `<details class="scenario"${open ? ' open' : ''}>
+    <summary>
+      <span class="name">${esc(s.name)}</span>
+      <span class="badges">${flagBadges(s.flags)}${s.tags.map((t) => `<span class="badge">${esc(t)}</span>`).join('')}
+      <span class="badge ${s.kind}" title="Approximate: ${esc(s.why)}"><span class="dot ${s.kind}"></span>${KINDS[s.kind]}</span>
+      <span class="badge">${s.type}</span>${methodBadges(s.methods)}
+      ${s.outline ? `<span class="badge">${plural(s.cases, 'variant')}</span>` : ''}</span>
+    </summary>
+    <div class="body${state.code ? ' show-code' : ''}">
+      <div class="tools"><span class="muted"><code>${esc(s.suite.file)}:${s.line}</code> · kind: ${esc(s.why)}</span>
+      <button type="button" class="toggle-code" aria-pressed="${state.code}">${state.code ? 'Hide code' : 'Show code'}</button></div>
+      ${s.note ? `<p class="muted">Comment in the code: ${esc(s.note)}</p>` : ''}${runsAs}${before}${stepsHtml(s.steps)}${examplesHtml(s)}${after}
+    </div>
+  </details>`;
+}
+
+function suiteHtml(suite, list, open) {
+  const runsIn = suite.projects.filter(Boolean);
+  const background = suite.background.length ? `<h3>Before every test</h3>${stepsHtml(suite.background)}` : '';
+  return `<section class="suite-card">
+    <div class="panel${state.code ? ' show-code' : ''}">
+      <h2>${esc(suite.title)}</h2>
+      <div class="badges">${suite.types.map((t) => `<span class="badge">${t}</span>`).join('')}${methodBadges(suite.methods)}
+        <span class="badge">${suite.runner}</span>${runsIn.map((p) => `<span class="badge">runs in ${esc(p)}</span>`).join('')}${flagBadges(suite.flags)}</div>
+      <div class="muted"><code>${esc(suite.file)}:${suite.line}</code> · ${suite.fromFile ? 'tests written directly in the file' : 'group of tests'} · ${plural(suite.scenarios.length, 'scenario')}, ${plural(checks(suite.scenarios), 'check')}</div>
+      ${background}
+    </div>
+    ${list.map((s) => scenarioHtml(s, open)).join('')}
+  </section>`;
+}
+
+function listHtml(list, open) {
+  if (!list.length) {
+    const why = state.kind === 'perm' && !scenarios.some((s) => s.kind === 'perm')
+      ? 'This project has no tests classified as permission checks.'
+      : 'No tests match the current search and filter.';
+    return `<div class="empty">${why}</div>`;
+  }
+  const suites = DATA.suites.filter((suite) => list.some((s) => s.suite === suite));
+  return suites.map((suite) => suiteHtml(suite, list.filter((s) => s.suite === suite), open)).join('');
+}
+
+// ---------- pages ----------
+
+function overviewHtml() {
+  const card = (value, label, note, kind) =>
+    `<${kind ? `button type="button" data-kind="${kind}"` : 'div'} class="card"><b>${value}</b>${kind && kind !== 'all' ? `<span class="dot ${kind}"></span>` : ''}${label}<br><span>${note}</span></${kind ? 'button' : 'div'}>`;
+  const byKind = (kind) => scenarios.filter((s) => s.kind === kind);
+  const cards = [
+    card(DATA.files, 'Test files', plural(DATA.suites.length, 'suite')),
+    card(scenarios.length, 'Scenarios', 'tests as written in code'),
+    card(checks(scenarios), 'Checks', 'including every example row'),
+    ...Object.keys(KINDS).map((k) => card(byKind(k).length, KINDS[k], plural(checks(byKind(k)), 'check'), k)),
+  ].join('');
+
+  const max = Math.max(...DATA.areas.map((a) => checks(scenarios.filter((s) => s.suite.dir === a.dir))));
+  const bars = DATA.areas
+    .map((area, i) => {
+      const list = scenarios.filter((s) => s.suite.dir === area.dir);
+      const parts = Object.keys(KINDS).map((k) => ({ k, n: checks(list.filter((s) => s.kind === k)) }));
+      return `<div class="bar-row">
+        <div class="bar-head"><a href="#area-${i}">${esc(area.title)}</a><span class="count">${plural(checks(list), 'check')}</span></div>
+        <div class="track" style="width:${(100 * checks(list)) / max}%">${parts.filter((p) => p.n).map((p) => `<div class="seg ${p.k}" style="flex:${p.n} 1 0" title="${KINDS[p.k]}: ${plural(p.n, 'check')}"></div>`).join('')}</div>
+        <div class="bar-values">${parts.map((p) => `<span><span class="dot ${p.k}"></span>${KINDS[p.k]} ${p.n}</span>`).join('')}</div>
+        <div class="muted">${esc(area.covers)} <code>${esc(area.dir)}</code></div>
+      </div>`;
+    })
+    .join('');
+
+  const methods = [...new Set(scenarios.flatMap((s) => s.methods))].sort();
+  const methodRows = [
+    ...methods.map((m) => [m, scenarios.filter((s) => s.methods.includes(m))]),
+    ['No direct HTTP request in the test', scenarios.filter((s) => !s.methods.length)],
+  ]
+    .map(([m, list]) => `<tr><td>${esc(m)}</td><td>${list.length}</td><td>${checks(list)}</td><td>${[...new Set(list.map((s) => s.suite))].map((u) => `<a href="#suite-${u.id}">${esc(u.title)}</a>`).join(', ')}</td></tr>`)
+    .join('');
+
+  const typeRows = [...new Set(scenarios.map((s) => s.type))]
+    .map((t) => {
+      const list = scenarios.filter((s) => s.type === t);
+      return `<tr><td>${t}</td><td>${list.length}</td><td>${checks(list)}</td></tr>`;
+    })
+    .join('');
+
+  return `<h2>What the tests of “${esc(DATA.project)}” verify</h2>
+    <p class="muted">Generated from the test code on ${DATA.generated}. This page describes the tests; it does not show whether they pass.</p>
+    <div class="cards">${cards}</div>
+    <h3>Checks per area</h3>
+    <div class="panel"><div class="legend">${Object.entries(KINDS).map(([k, v]) => `<span><span class="dot ${k}"></span>${v}</span>`).join('')}<span class="muted">Bar length is the number of checks. Positive / negative / permission is an approximate, automatic classification.</span></div>${bars}</div>
+    <h3>HTTP methods sent directly by tests</h3>
+    <div class="table-wrap"><table><thead><tr><th>Method</th><th>Scenarios</th><th>Checks</th><th>Suites</th></tr></thead><tbody>${methodRows}</tbody></table></div>
+    <p class="muted">Only requests that test code sends itself are counted, not the requests a browser makes while a page loads.</p>
+    <h3>Types of tests</h3>
+    <div class="table-wrap"><table><thead><tr><th>Type</th><th>Scenarios</th><th>Checks</th></tr></thead><tbody>${typeRows}</tbody></table></div>
+    <h3>How to read</h3>
+    <div class="panel how"><ul>
+      <li>An <b>area</b> is a folder of the project. A <b>suite</b> is a group of tests in a file, or the whole file. A <b>scenario</b> is one test as written in code.</li>
+      <li>A <b>check</b> is one run of a scenario. A scenario with an Examples table runs once per row.</li>
+      <li><b>Given</b> is the setup, <b>When</b> is what the test does, <b>Then</b> is what must be true afterwards. <b>And</b> continues the line above.</li>
+      <li>Step sentences are generated from the test code by fixed rules. Use <b>Show code</b>, or hover over a step, to see the original.</li>
+      <li><span class="v">"Quoted text"</span> is an exact value. <span class="p">&lt;Angle brackets&gt;</span> mark a value that changes between rows or is produced while the test runs. “Curly quotes” mark the name of a function.</li>
+      <li>⏎ is a Windows line break (CRLF), ⏎LF and ⏎CR are other line breaks, ⟨BOM⟩ is an invisible marker at the start of a file.</li>
+      <li>A <b>helper</b> is a reusable piece of test code. Open “What helper does” to see its steps.</li>
+      <li><b>UI</b> tests drive a web page, <b>API</b> tests only send requests, <b>Unit</b> tests call functions of the app directly, without a browser.</li>
+      <li><b>Positive / negative / permission</b> is guessed from words in the test title, so treat it as approximate. Negative if the title contains (any word form): <code>${esc(DATA.keywords.neg.join(', '))}</code>. Permission if it contains: <code>${esc(DATA.keywords.perm.join(', '))}</code>. Everything else is positive.</li>
+      <li>Area descriptions are written by hand from the folder contents.</li>
+      <li>Browser test retries, as configured: <code>${esc(DATA.retries || 'not set')}</code>.</li>
+      ${DATA.fallbacks ? `<li>${plural(DATA.fallbacks, 'construct')} had no specific translation rule and is shown as a generic “Call …” sentence.</li>` : ''}
+    </ul></div>`;
+}
+
+function route() {
+  const [, type, id] = /^#(area|suite)-(\d+)$/.exec(location.hash) || [];
+  if (type === 'area' && DATA.areas[id]) return { type, area: DATA.areas[id], id };
+  if (type === 'suite' && DATA.suites[id]) return { type, suite: DATA.suites[id], id };
+  return { type: 'overview' };
+}
+
+function highlight(root, query) {
+  const needle = query.toLowerCase();
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while (walker.nextNode()) if (walker.currentNode.data.toLowerCase().includes(needle)) nodes.push(walker.currentNode);
+  for (let node of nodes) {
+    let at;
+    while ((at = node.data.toLowerCase().indexOf(needle)) >= 0) {
+      const found = node.splitText(at);
+      node = found.splitText(needle.length);
+      const mark = document.createElement('mark');
+      found.replaceWith(mark);
+      mark.append(found);
+    }
+  }
+  // open collapsed parts that contain a visible match
+  for (const mark of root.querySelectorAll('details.helper mark')) {
+    if (mark.closest('pre.code') && !state.code) continue;
+    for (let d = mark.closest('details'); d; d = d.parentElement.closest('details')) d.open = true;
+  }
+}
+
+function render() {
+  const current = route();
+  const main = $('main');
+  const searching = state.query !== '';
+  const filtered = scenarios.filter(matches);
+
+  if (!searching && current.type === 'overview' && state.kind === 'all') {
+    main.innerHTML = overviewHtml();
+  } else {
+    let list = filtered;
+    let head = '';
+    if (searching) head = `<h2>Search results</h2><p class="muted">${plural(list.length, 'scenario')} found for “${esc(state.query)}” in all areas.</p>`;
+    else if (current.type === 'area') {
+      list = list.filter((s) => s.suite.dir === current.area.dir);
+      head = `<h2>${esc(current.area.title)}</h2><p class="muted">${esc(current.area.covers)} <code>${esc(current.area.dir)}</code></p>`;
+    } else if (current.type === 'suite') list = list.filter((s) => s.suite === current.suite);
+    else head = `<h2>${KINDS[state.kind]} scenarios</h2><p class="muted">${plural(list.length, 'scenario')}, ${plural(checks(list), 'check')}. The classification is approximate.</p>`;
+    main.innerHTML = head + listHtml(list, searching);
+    if (searching) for (const card of main.querySelectorAll('.suite-card')) highlight(card, state.query);
+  }
+
+  const tree = [`<a href="#overview"${current.type === 'overview' ? ' aria-current="page"' : ''}><span class="area" style="margin:0">Overview</span></a>`];
+  DATA.areas.forEach((area, i) => {
+    const inArea = filtered.filter((s) => s.suite.dir === area.dir);
+    tree.push(`<a class="area" href="#area-${i}"${current.type === 'area' && current.id == i ? ' aria-current="page"' : ''}><span>${esc(area.title)}</span><span class="count" title="scenarios / checks">${inArea.length} / ${checks(inArea)}</span></a>`);
+    for (const suite of DATA.suites.filter((s) => s.dir === area.dir)) {
+      const list = inArea.filter((s) => s.suite === suite);
+      tree.push(`<a class="suite" href="#suite-${suite.id}"${current.type === 'suite' && current.suite === suite ? ' aria-current="page"' : ''}><span>${esc(suite.title)}${suite.fromFile ? '' : `<small>${esc(fileName(suite.file))}</small>`}</span><span class="count" title="scenarios / checks">${list.length} / ${checks(list)}</span></a>`);
+    }
+  });
+  tree.push('<p class="muted" style="font-size:11px;padding:0 8px">Counters: scenarios / checks</p>');
+  $('tree').innerHTML = tree.join('');
+
+  $('filters').innerHTML = [['all', 'All'], ...Object.entries(KINDS)]
+    .map(([k, label]) => `<button type="button" data-kind="${k}" aria-pressed="${state.kind === k}">${label}</button>`)
+    .join('');
+}
+
+// ---------- events ----------
+
+$('search').addEventListener('input', (event) => {
+  state.query = event.target.value.trim();
+  render();
+});
+
+document.addEventListener('click', (event) => {
+  const kind = event.target.closest('[data-kind]');
+  if (kind) {
+    state.kind = kind.dataset.kind;
+    render();
+    return;
+  }
+  const toggle = event.target.closest('.toggle-code');
+  if (toggle) {
+    const body = toggle.closest('.body');
+    const shown = body.classList.toggle('show-code');
+    toggle.textContent = shown ? 'Hide code' : 'Show code';
+    toggle.setAttribute('aria-pressed', shown);
+    // the suite header above follows, so its "Before every test" code is visible too
+    body.closest('.suite-card').querySelector('.panel').classList.toggle('show-code', shown);
+  }
+});
+
+// choosing a place in the tree leaves the search
+$('tree').addEventListener('click', (event) => {
+  const link = event.target.closest('a');
+  if (!link) return;
+  state.query = $('search').value = '';
+  if (link.getAttribute('href') === '#overview') state.kind = 'all';
+  $('tree').classList.remove('open');
+  $('menu').setAttribute('aria-expanded', 'false');
+  if (link.getAttribute('href') === location.hash) render();
+});
+document.querySelector('h1 a').addEventListener('click', () => {
+  state.query = $('search').value = '';
+  state.kind = 'all';
+  render();
+});
+$('main').addEventListener('click', (event) => {
+  if (!event.target.closest('a')) return;
+  state.query = $('search').value = '';
+});
+$('menu').addEventListener('click', () => {
+  $('menu').setAttribute('aria-expanded', $('tree').classList.toggle('open'));
+});
+window.addEventListener('hashchange', () => {
+  render();
+  window.scrollTo(0, 0);
+});
+
+const system = window.matchMedia('(prefers-color-scheme: dark)');
+const isDark = () => (document.documentElement.dataset.theme || (system.matches ? 'dark' : 'light')) === 'dark';
+const themeLabel = () => ($('theme').textContent = isDark() ? '☀ Light' : '☾ Dark');
+try {
+  const saved = localStorage.getItem('test-explorer.theme');
+  if (saved === 'dark' || saved === 'light') document.documentElement.dataset.theme = saved;
+} catch {}
+$('theme').addEventListener('click', () => {
+  document.documentElement.dataset.theme = isDark() ? 'light' : 'dark';
+  try { localStorage.setItem('test-explorer.theme', document.documentElement.dataset.theme); } catch {}
+  themeLabel();
+});
+system.addEventListener('change', themeLabel);
+new ResizeObserver(([entry]) => document.documentElement.style.setProperty('--header', `${entry.target.offsetHeight}px`)).observe(document.querySelector('header'));
+
+themeLabel();
+render();
+</script>
+</body>
+</html>
