@@ -1,0 +1,83 @@
+.drawer {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  /* collapsed: the panel is off screen, only the tab is visible */
+  transform: translate(-50%, 100%);
+  transition: transform 0.35s ease;
+}
+
+.drawer--open {
+  transform: translate(-50%, 0);
+}
+
+.drawer__handle {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 28px;
+  border: 0;
+  border-radius: 12px 12px 0 0;
+  /* translucent so it does not distract from the background */
+  background: rgb(18 15 23 / 25%);
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+/* collapsed: the tab grows so its arrow stays above the iPhone home indicator */
+.drawer:not(.drawer--open) .drawer__handle {
+  height: calc(28px + env(safe-area-inset-bottom));
+  padding: 0 0 env(safe-area-inset-bottom);
+}
+
+/* more visible on hover and keyboard focus */
+.drawer__handle:hover,
+.drawer__handle:focus-visible {
+  background: rgb(18 15 23 / 60%);
+}
+
+/* the arrow points up, and down when the panel is open */
+.drawer__arrow {
+  width: 8px;
+  height: 8px;
+  border-top: 2px solid currentColor;
+  border-left: 2px solid currentColor;
+  transform: translateY(2px) rotate(45deg);
+  transition: transform 0.35s ease;
+}
+
+.drawer--open .drawer__arrow {
+  transform: translateY(-2px) rotate(225deg);
+}
+
+.drawer__handle:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -4px;
+}
+
+.drawer__panel {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  /* keeps the content above the iPhone home indicator */
+  padding: 8px 8px calc(16px + env(safe-area-inset-bottom));
+  border-radius: 18px 18px 0 0;
+  background: rgb(18 15 23 / 85%);
+  backdrop-filter: blur(12px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drawer,
+  .drawer__handle,
+  .drawer__arrow {
+    transition: none;
+  }
+}

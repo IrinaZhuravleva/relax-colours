@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:all
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7
+
+  # publishes only tested code from main, and only once SURGE_DOMAIN is set
+  deploy:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.SURGE_DOMAIN != ''
+    runs-on: ubuntu-latest
+    concurrency:
+      group: surge-production
+      cancel-in-progress: false
+    env:
+      SURGE_DOMAIN: ${{ vars.SURGE_DOMAIN }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Publish to surge.sh
+        run: npx surge ./dist "$SURGE_DOMAIN"
+        env:
+          SURGE_TOKEN: ${{ secrets.SURGE_TOKEN }}
+      - run: npx playwright install --with-deps chromium
+      - name: Test the published site
+        run: npx playwright test
+        env:
+          BASE_URL: https://${{ vars.SURGE_DOMAIN }}
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report-published
+          path: playwright-report/
+          retention-days: 7
