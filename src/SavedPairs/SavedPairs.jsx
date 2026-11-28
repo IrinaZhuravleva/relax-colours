@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import ExportPairs from './ExportPairs.jsx';
+import CsvActions from './CsvActions.jsx';
 import { MAX_PAIRS, loadPairs, storePairs } from './storage.js';
 import './SavedPairs.css';
 
@@ -65,7 +65,7 @@ export default function SavedPairs({ color1, color2, onApply }) {
         {hint}
       </p>
 
-      <ExportPairs pairs={pairs} />
+      <CsvActions pairs={pairs} onUpload={update} />
     </section>
   );
 }
