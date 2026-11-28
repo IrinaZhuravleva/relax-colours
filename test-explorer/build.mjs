@@ -24,7 +24,7 @@ const AREAS = {
   e2e: {
     title: 'Browser tests (end to end)',
     covers:
-      'Runs the app in a browser: CSV download and upload, protection against formulas and other malicious content, icons and app metadata, page rendering and the published license file.',
+      'Runs the app in a browser: CSV download and upload, protection against formulas and other malicious content, icons and app metadata, ready-made color pairs, page rendering and the published license file.',
   },
   'src/ColorPicker': {
     title: 'Color picker logic',
@@ -32,7 +32,7 @@ const AREAS = {
   },
   'src/SavedPairs': {
     title: 'Saved color pairs',
-    covers: 'Writing and reading the CSV file, and loading and saving color pairs in browser storage.',
+    covers: 'Writing and reading the CSV file, loading and saving color pairs in browser storage, and the ready-made pairs.',
   },
 };
 

@@ -8,6 +8,8 @@ and Vite.
 - Full-screen WebGL background that reacts to the pointer
 - Slide-up color panel with a palette, hue slider, preset colors and hex input
 - Up to five favorite color pairs, saved in the browser (`localStorage`)
+- Five ready-made pairs on the first visit; remove any of them to make room for
+  your own
 - Download the saved pairs as CSV and upload them back, for example on
   another device
 - Favicon and iPhone home screen support: in Safari choose
@@ -58,7 +60,7 @@ An uploaded file is untrusted input:
 | Test file | Type | Checks |
 |---|---|---|
 | `src/ColorPicker/color.test.js` | unit (Vitest) | formulas, HTML and malformed codes are rejected by the color parser |
-| `src/SavedPairs/storage.test.js` | unit (Vitest) | formulas, wrong types, broken JSON and blocked storage are handled; at most five pairs are loaded |
+| `src/SavedPairs/storage.test.js` | unit (Vitest) | formulas, wrong types, broken JSON and blocked storage are handled; at most five pairs are loaded; the default pairs |
 | `src/SavedPairs/csv.test.js` | unit (Vitest) | exact CSV output; parsing of valid, malformed and malicious files; the five pair limit |
 | `e2e/csv-security.spec.ts` | browser (Playwright, TypeScript) | formulas from `localStorage` do not reach the downloaded file; formulas typed into a color field are not saved or exported |
 | `e2e/csv-upload.spec.ts` | browser (Playwright, TypeScript) | upload and download round trip, the limit, replacement confirmation, malicious, binary and oversized files |
@@ -82,8 +84,8 @@ An uploaded file is untrusted input:
 | `npm run test:all` | type check and all tests |
 | `BASE_URL=https://your-name.surge.sh npm run test:e2e` | browser tests against a published site |
 
-Besides CSV security, the browser tests check that the page renders, the license
-file is published and the icons are valid.
+Besides CSV security, the browser tests check that the page renders, the default
+pairs are offered, the license file is published and the icons are valid.
 
 ## CI and deployment
 

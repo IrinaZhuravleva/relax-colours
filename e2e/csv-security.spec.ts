@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { HEADER, downloadCsv, openPanel, openWithStorage } from './helpers';
+import { HEADER, downloadCsv, openWithStorage } from './helpers';
 
 const FORMULAS = [
   '=1+1',
@@ -36,8 +36,7 @@ test('export is disabled when no stored record is valid', async ({ page }) => {
 
 for (const formula of ['=1+1', '+1', '@SUM(A1)', '#de443b,=1+1']) {
   test(`typing ${formula} into a color field changes nothing`, async ({ page }) => {
-    await page.goto('/');
-    await openPanel(page);
+    await openWithStorage(page, []);
     const field = page.getByRole('textbox', { name: 'Color 1: color code' });
 
     await field.fill(formula);
@@ -52,8 +51,7 @@ for (const formula of ['=1+1', '+1', '@SUM(A1)', '#de443b,=1+1']) {
 }
 
 test('a valid typed color is saved and exported', async ({ page }) => {
-  await page.goto('/');
-  await openPanel(page);
+  await openWithStorage(page, []);
   const field = page.getByRole('textbox', { name: 'Color 1: color code' });
 
   await field.fill('ABC');

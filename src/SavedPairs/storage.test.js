@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { MAX_PAIRS, loadPairs, storePairs } from './storage.js';
+import { DEFAULT_PAIRS, MAX_PAIRS, loadPairs, storePairs } from './storage.js';
+import { normalizeHex } from '../ColorPicker/color.js';
 
 const valid = { color1: '#de443b', color2: '#006bb4' };
 
@@ -62,7 +63,7 @@ describe('loadPairs', () => {
     expect(loadPairs()).toEqual(many.slice(0, MAX_PAIRS));
   });
 
-  test.each([null, '', '{broken', '{"color1":"#de443b"}', '"text"', '42'])(
+  test.each(['', 'null', '[]', '{broken', '{"color1":"#de443b"}', '"text"', '42'])(
     'returns an empty list for stored value %j',
     (raw) => {
       stubStorage(raw);
@@ -70,13 +71,38 @@ describe('loadPairs', () => {
     },
   );
 
-  test('returns an empty list when storage is blocked', () => {
+  test('returns the default pairs when nothing is stored yet', () => {
+    stubStorage(null);
+    expect(loadPairs()).toEqual(DEFAULT_PAIRS);
+  });
+
+  test('returns a copy of the default pairs', () => {
+    stubStorage(null);
+    loadPairs()[0].color1 = '#000000';
+    expect(loadPairs()).toEqual(DEFAULT_PAIRS);
+  });
+
+  test('returns the default pairs when storage is blocked', () => {
     vi.stubGlobal('localStorage', {
       getItem: () => {
         throw new Error('SecurityError');
       },
     });
-    expect(loadPairs()).toEqual([]);
+    expect(loadPairs()).toEqual(DEFAULT_PAIRS);
+  });
+});
+
+describe('DEFAULT_PAIRS', () => {
+  test(`holds ${MAX_PAIRS} different pairs`, () => {
+    const keys = DEFAULT_PAIRS.map((pair) => `${pair.color1} ${pair.color2}`);
+    expect(new Set(keys).size).toBe(MAX_PAIRS);
+    expect(DEFAULT_PAIRS).toHaveLength(MAX_PAIRS);
+  });
+
+  test('holds only valid color codes', () => {
+    for (const color of DEFAULT_PAIRS.flatMap((pair) => [pair.color1, pair.color2])) {
+      expect(normalizeHex(color)).toBe(color);
+    }
   });
 });
 

@@ -15,8 +15,7 @@ const sevenRows = Array.from({ length: 7 }, (_, i) => `${i + 1},#10000${i},#006b
 
 test.describe('with an empty list', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('/');
-    await openPanel(page);
+    await openWithStorage(page, []);
   });
 
   test('loads pairs and keeps them after a reload', async ({ page }) => {
